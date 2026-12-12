@@ -2,7 +2,7 @@
 
 Tema escuro para o GRUB 2, feito para monitores ultrawide **3440x1440**, com textos em português.
 
-![Preview](docs/preview.png)
+![Preview](docs/preview-v2.png)
 
 > A imagem acima vem do simulador em HTML (`preview/index.html`), não de uma captura do GRUB real.
 
