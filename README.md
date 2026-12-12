@@ -10,7 +10,7 @@ Tema escuro para o GRUB 2, feito para monitores ultrawide **3440x1440**, com tex
 
 - Fundo 21:9 em azul-petróleo, com grid sutil e linhas diagonais
 - Menu centralizado, itens grandes (fonte 32, ícones 64px) e destaque em ciano `#00e5ff`
-- Ícones próprios e minimalistas, sem logos de marcas
+- Ícones próprios e minimalistas (o do Ubuntu é inspirado no "círculo de amigos" original)
 - Título, instruções e contagem regressiva em português
 - Instalador com backup, `--dry-run` e desinstalação que restaura a configuração anterior
 
@@ -32,6 +32,7 @@ Reinicie para ver o tema.
 | `-b, --boot` | Instala em `/boot/grub/themes` (para quando o GRUB não consegue ler `/usr`, p.ex. disco criptografado) |
 | `-m, --show-menu` | Define `GRUB_TIMEOUT_STYLE=menu`. Sem isso, se o estilo for `hidden`, o menu só aparece segurando Shift/Esc |
 | `-t, --timeout SEG` | Define `GRUB_TIMEOUT` |
+| `-S, --no-submenu-icon` | Não altera os scripts do GRUB (o submenu "Opções avançadas" fica sem ícone) |
 | `-u, --uninstall` | Remove o tema e restaura a configuração anterior |
 | `-n, --dry-run` | Mostra o que seria feito, sem alterar nada (não precisa de sudo) |
 
@@ -49,7 +50,8 @@ sudo ./install.sh --uninstall             # voltar como estava
 2. Faz backup de `/etc/default/grub` em `/etc/default/grub.bak-nocturne-<data>`
 3. Guarda os valores anteriores de `GRUB_THEME`, `GRUB_GFXMODE`, `GRUB_TIMEOUT_STYLE` e `GRUB_TIMEOUT` (usados pelo `--uninstall`)
 4. Ajusta essas variáveis e comenta `GRUB_TERMINAL=console`, se existir (essa linha desativa temas)
-5. Roda `update-grub`, `grub-mkconfig` ou `grub2-mkconfig`, o que existir na distro
+5. Adiciona `--class submenu` ao submenu "Opções avançadas" (veja [Ícones](#ícones)), a não ser que use `-S`
+6. Roda `update-grub`, `grub-mkconfig` ou `grub2-mkconfig`, o que existir na distro
 
 Funciona em Ubuntu/Debian, Arch e Fedora.
 
@@ -89,11 +91,22 @@ O GRUB escolhe o ícone pela classe da entrada do menu (`--class` no `grub.cfg`)
 |---|---|
 | `windows.png` | Windows |
 | `ubuntu.png`, `gnu-linux.png`, `linux.png`, `os.png` | Ubuntu e outras distros Linux |
+| `submenu.png` | Submenu "Opções avançadas" |
 | `efi.png` | Configurações de firmware UEFI |
 | `memtest.png` | Teste de memória |
 | `restart.png`, `shutdown.png` | Entradas personalizadas de reiniciar e desligar |
 
-Para outra distro, copie `ubuntu.png` com o nome dela (p.ex. `fedora.png`, `arch.png`).
+Para outra distro, copie `gnu-linux.png` com o nome dela (p.ex. `fedora.png`, `arch.png`).
+
+**Submenu "Opções avançadas"**: o Ubuntu gera esse submenu sem nenhuma `--class`, então
+nenhum tema consegue dar ícone a ele. O instalador acrescenta `--class submenu` em
+`/etc/grub.d/10_linux` e `30_os-prober`. Se você usa o grub-customizer, ele acrescenta também
+nas cópias dele (`/etc/grub.d/proxifiedScripts/`) e envolve `/etc/grub.d/bin/grubcfg_proxy`,
+que reescreve o submenu sem classes (o original fica em `grubcfg_proxy.nocturne-orig`). O
+`--uninstall` desfaz tudo isso. Duas situações exigem rodar o instalador de novo:
+- uma atualização do pacote do GRUB pode perguntar se você quer manter o `10_linux` modificado.
+  Se aceitar a versão nova, o submenu volta a ficar sem ícone;
+- salvar no grub-customizer pode recriar o proxy, e o mesmo acontece.
 
 ### Outras resoluções
 

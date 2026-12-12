@@ -10,6 +10,9 @@ GRUB_DEFAULT_FILE="${GRUB_DEFAULT_FILE:-/etc/default/grub}"
 THEMES_DIR="${THEMES_DIR:-}"
 SEARCH_DIRS=(${THEMES_DIR:+"$THEMES_DIR"} /usr/share/grub/themes /usr/share/grub2/themes /boot/grub/themes /boot/grub2/themes)
 STATE_FILE_NAME=".install-state"
+GRUB_D_DIR="${GRUB_D_DIR:-/etc/grub.d}"
+SUBMENU_ICON=1
+SUBMENU_MARK="nocturne: --class submenu"
 
 GFXMODE="3440x1440,auto"
 TARGET_BASE=""
@@ -31,6 +34,7 @@ Uso: sudo ./install.sh [OPÇÕES]
   -b, --boot             Instala em /boot/grub/themes (útil com /usr criptografado)
   -m, --show-menu        Define GRUB_TIMEOUT_STYLE=menu (sem isso o menu pode ficar oculto)
   -t, --timeout SEG      Define GRUB_TIMEOUT
+  -S, --no-submenu-icon  Não altera os scripts do GRUB para dar ícone às "Opções avançadas"
   -u, --uninstall        Remove o tema e restaura a configuração anterior
   -n, --dry-run          Mostra o que seria feito, sem alterar nada
   -h, --help             Mostra esta ajuda
@@ -47,6 +51,7 @@ while [[ $# -gt 0 ]]; do
     -m|--show-menu)  SHOW_MENU=1 ;;
     -t|--timeout)    [[ $# -ge 2 && "$2" =~ ^-?[0-9]+$ ]] || die "$1 precisa de um número"
                      TIMEOUT="$2"; shift ;;
+    -S|--no-submenu-icon) SUBMENU_ICON=0 ;;
     -u|--uninstall)  ACTION="uninstall" ;;
     -n|--dry-run)    DRY_RUN=1 ;;
     -h|--help)       usage; exit 0 ;;
@@ -125,6 +130,59 @@ unset_var() {
   sed -i -E "/^[[:space:]]*${key}=/d" "$GRUB_DEFAULT_FILE"
 }
 
+# --- Ícone do submenu "Opções avançadas" -----------------------------------
+# O GRUB escolhe o ícone pelas classes (--class) da entrada, e o Ubuntu gera o
+# submenu sem nenhuma. Damos a ele a classe "submenu" (icons/submenu.png):
+#  - nos scripts geradores (10_linux, 30_os-prober e as cópias do grub-customizer);
+#  - na saída do proxy do grub-customizer, que reescreve o submenu sem classes.
+
+SUBMENU_SCRIPTS=(10_linux 30_os-prober proxifiedScripts/linux proxifiedScripts/os-prober)
+PROXY_REL="bin/grubcfg_proxy"
+
+add_submenu_class() {
+  local f
+  for f in "${SUBMENU_SCRIPTS[@]}"; do
+    f="$GRUB_D_DIR/$f"
+    [[ -f "$f" ]] && grep -qE '^[[:space:]]*echo "submenu ' "$f" || continue
+    grep -qE '^[[:space:]]*echo "submenu .*--class submenu' "$f" && continue
+    info "Adicionando --class submenu em $f"
+    (( DRY_RUN )) || sed -i -E '/^[[:space:]]*echo "submenu /s/ (\\\$menuentry_id_option)/ --class submenu \1/' "$f"
+  done
+
+  local proxy="$GRUB_D_DIR/$PROXY_REL"
+  [[ -f "$proxy" ]] || return 0
+  grep -q "$SUBMENU_MARK" "$proxy" && return 0
+  info "grub-customizer detectado: ajustando $proxy"
+  (( DRY_RUN )) && return 0
+  # Se o grub-customizer recriou o proxy, a cópia nova é a original
+  mv -f "$proxy" "$proxy.nocturne-orig"
+  cat > "$proxy" <<'SH'
+#!/bin/sh
+# nocturne: --class submenu (ícone das "Opções avançadas"); original em grubcfg_proxy.nocturne-orig
+"$0.nocturne-orig" "$@" | sed -E "s/^([[:space:]]*submenu[[:space:]]+(\"[^\"]*\"|'[^']*'))[[:space:]]*\{/\1 --class submenu {/"
+SH
+  chmod 755 "$proxy"
+}
+
+remove_submenu_class() {
+  local f
+  for f in "${SUBMENU_SCRIPTS[@]}"; do
+    f="$GRUB_D_DIR/$f"
+    [[ -f "$f" ]] && grep -qE '^[[:space:]]*echo "submenu .*--class submenu' "$f" || continue
+    info "Removendo --class submenu de $f"
+    (( DRY_RUN )) || sed -i -E '/^[[:space:]]*echo "submenu /s/ --class submenu / /' "$f"
+  done
+  local proxy="$GRUB_D_DIR/$PROXY_REL"
+  if [[ -f "$proxy.nocturne-orig" ]]; then
+    info "Restaurando $proxy"
+    if grep -q "$SUBMENU_MARK" "$proxy" 2>/dev/null; then
+      run mv -f "$proxy.nocturne-orig" "$proxy"
+    else
+      run rm -f "$proxy.nocturne-orig"   # o grub-customizer já recriou o proxy
+    fi
+  fi
+}
+
 # --- Ações -----------------------------------------------------------------
 
 install_theme() {
@@ -184,6 +242,8 @@ install_theme() {
     warn "Rode de novo com --show-menu para exibi-lo sempre."
   fi
 
+  if (( SUBMENU_ICON )); then add_submenu_class; else remove_submenu_class; fi
+
   info "Gerando grub.cfg"
   regenerate_grub
   if (( DRY_RUN )); then
@@ -215,6 +275,8 @@ uninstall_theme() {
     warn "Estado da instalação não encontrado; removendo só GRUB_THEME."
     unset_var GRUB_THEME
   fi
+
+  remove_submenu_class
 
   info "Removendo $dest"
   # Remove todas as cópias (pode haver em /usr/share e /boot)

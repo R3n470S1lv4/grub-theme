@@ -69,6 +69,38 @@ def icon_terminal():
     return img
 
 
+def icon_ubuntu():
+    """Inspirado no "círculo de amigos" do Ubuntu: três cabeças a 120°
+    (esquerda, superior direita, inferior direita), cada uma sobre o meio de
+    um arco do anel; as aberturas do anel ficam entre as cabeças."""
+    import math
+    img, d = canvas(ICON, ICON)
+    cx, cy, r, ring = 33, 32, 15.5, 6.5    # centro, raio do anel, espessura
+    head_r, head_d = 6.8, 24.5             # raio e distância das cabeças
+    heads = (180, 300, 60)                 # graus, sentido horário a partir de +x
+    gap = 22                               # abertura entre dois arcos
+    for a in heads:
+        d.arc(s(cx - r, cy - r, cx + r, cy + r), start=a - 60 + gap / 2,
+              end=a + 60 - gap / 2, fill=LIGHT, width=round(ring * SS))
+    for i, a in enumerate(heads):
+        hx = cx + head_d * math.cos(math.radians(a))
+        hy = cy + head_d * math.sin(math.radians(a))
+        d.ellipse(s(hx - head_r, hy - head_r, hx + head_r, hy + head_r),
+                  fill=CYAN if i == 1 else LIGHT)
+    return img
+
+
+def icon_advanced():
+    """Controles deslizantes (submenu "Opções avançadas")."""
+    img, d = canvas(ICON, ICON)
+    for y, knob in ((17, 40), (32, 22), (47, 34)):
+        d.line(s(9, y, 55, y), fill=MUTED, width=3 * SS)
+        d.line(s(9, y, knob, y), fill=LIGHT, width=3 * SS)
+        d.ellipse(s(knob - 5.5, y - 5.5, knob + 5.5, y + 5.5),
+                  fill=CYAN if y == 32 else LIGHT)
+    return img
+
+
 def icon_chip():
     """Chip com pinos (firmware UEFI)."""
     img, d = canvas(ICON, ICON)
@@ -162,7 +194,8 @@ def main():
     # O GRUB usa o ícone da primeira classe da entrada que tiver arquivo.
     icons = {
         "windows": icon_windows(),
-        "ubuntu": terminal,
+        "ubuntu": icon_ubuntu(),
+        "submenu": icon_advanced(),
         "gnu-linux": terminal,
         "linux": terminal,
         "os": terminal,
