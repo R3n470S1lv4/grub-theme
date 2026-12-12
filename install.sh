@@ -37,6 +37,7 @@ Uso: sudo ./install.sh [OPÇÕES]
 EOF
 }
 
+ORIG_ARGS=("$@")
 while [[ $# -gt 0 ]]; do
   case "$1" in
     -r|--resolution) [[ $# -ge 2 ]] || die "$1 precisa de um valor"
@@ -185,7 +186,11 @@ install_theme() {
 
   info "Gerando grub.cfg"
   regenerate_grub
-  info "Pronto! Reinicie para ver o tema."
+  if (( DRY_RUN )); then
+    warn "Modo --dry-run: NADA foi alterado. Rode sem --dry-run (com sudo) para instalar."
+  else
+    info "Pronto! Reinicie para ver o tema."
+  fi
 }
 
 uninstall_theme() {
@@ -218,13 +223,17 @@ uninstall_theme() {
   done
 
   regenerate_grub
-  info "Tema removido."
+  if (( DRY_RUN )); then
+    warn "Modo --dry-run: NADA foi alterado."
+  else
+    info "Tema removido."
+  fi
 }
 
 # --- Main ------------------------------------------------------------------
 
 if (( ! DRY_RUN )) && [[ $EUID -ne 0 && ! -w "$GRUB_DEFAULT_FILE" ]]; then
-  die "Rode como root: sudo $0 $*"
+  die "Rode como root: sudo $0 ${ORIG_ARGS[*]}"
 fi
 [[ -f "$GRUB_DEFAULT_FILE" ]] || die "$GRUB_DEFAULT_FILE não existe."
 
