@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Nocturne — preview do tema GRUB</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background-color: #000000;
+    font-family: "DejaVu Sans", sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Área 3440x1440 (21:9) */
+  .screen {
+    width: 100vw;
+    height: 100vh;
+    max-height: calc(100vw * 1440 / 3440);
+    max-width: calc(100vh * 3440 / 1440);
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Imagem de fundo real gerada */
+  .bg-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    z-index: 0;
+  }
+
+  .layer {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+  }
+
+  .header-title {
+    position: absolute;
+    top: 14%;
+    left: 22%;
+    width: 56%;
+    color: #f0f6fc;
+    font-size: clamp(18px, 1.45vw, 28px);
+    font-weight: 400;
+  }
+
+  .header-subtitle {
+    position: absolute;
+    top: 19.5%;
+    left: 22%;
+    width: 56%;
+    color: #8b949e;
+    font-size: clamp(13px, 1.05vw, 20px);
+    font-weight: 400;
+  }
+
+  .boot-menu {
+    position: absolute;
+    top: 29%;
+    left: 22%;
+    width: 56%;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(12px, 1.1vw, 22px);
+  }
+
+  .item {
+    position: relative;
+    min-height: clamp(52px, 4.3vw, 84px);
+    padding: 0 clamp(14px, 1.2vw, 22px);
+    font-size: clamp(18px, 1.65vw, 32px);
+    font-weight: 400;
+    color: #9ba3b4;
+    display: flex;
+    align-items: center;
+    gap: clamp(16px, 1.4vw, 28px);
+    cursor: pointer;
+  }
+
+  .item > *:not(.select-bar) {
+    position: relative;
+    z-index: 2;
+  }
+
+  /* Seleção usando select_w.png, select_c.png e select_e.png */
+  .select-bar {
+    display: none;
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  .item.selected .select-bar {
+    display: flex;
+    align-items: stretch;
+  }
+
+  .item.selected {
+    color: #00e5ff;
+  }
+
+  .select-bar img.cap {
+    height: 100%;
+    width: auto;
+    flex-shrink: 0;
+  }
+
+  .select-bar img.center {
+    height: 100%;
+    flex: 1;
+    min-width: 0;
+    object-fit: fill;
+  }
+
+  .icon {
+    width: clamp(36px, 3.3vw, 64px);
+    height: clamp(36px, 3.3vw, 64px);
+    object-fit: contain;
+    flex-shrink: 0;
+  }
+
+  .timeout-label {
+    position: absolute;
+    top: 81%;
+    left: 22%;
+    width: 56%;
+    text-align: center;
+    color: #d0d7de;
+    font-size: clamp(13px, 1.05vw, 20px);
+    font-weight: 400;
+  }
+
+  .hint-label {
+    position: absolute;
+    top: 86.5%;
+    left: 22%;
+    width: 56%;
+    text-align: center;
+    color: #6e7681;
+    font-size: clamp(12px, 0.95vw, 18px);
+    font-weight: 400;
+  }
+</style>
+</head>
+<body>
+  <div class="screen">
+    <img class="bg-img" src="../theme/background.png" alt="Fundo GRUB">
+
+    <div class="layer">
+      <div class="header-title">Escolha o sistema operacional</div>
+      <div class="header-subtitle">Use as setas para selecionar e pressione Enter para iniciar</div>
+
+      <div class="boot-menu" id="menu">
+        <div class="item">
+          <div class="select-bar">
+            <img class="cap" src="../theme/select_w.png" alt="">
+            <img class="center" src="../theme/select_c.png" alt="">
+            <img class="cap" src="../theme/select_e.png" alt="">
+          </div>
+          <img class="icon" src="../theme/icons/windows.png" alt="Windows">
+          <span>Windows</span>
+        </div>
+
+        <div class="item selected">
+          <div class="select-bar">
+            <img class="cap" src="../theme/select_w.png" alt="">
+            <img class="center" src="../theme/select_c.png" alt="">
+            <img class="cap" src="../theme/select_e.png" alt="">
+          </div>
+          <img class="icon" src="../theme/icons/ubuntu.png" alt="Ubuntu">
+          <span>Ubuntu</span>
+        </div>
+
+        <div class="item">
+          <div class="select-bar">
+            <img class="cap" src="../theme/select_w.png" alt="">
+            <img class="center" src="../theme/select_c.png" alt="">
+            <img class="cap" src="../theme/select_e.png" alt="">
+          </div>
+          <img class="icon" src="../theme/icons/ubuntu.png" alt="Opções avançadas">
+          <span>Advanced options for Ubuntu</span>
+        </div>
+      </div>
+
+      <div class="timeout-label">Inicializacao automatica em 10s</div>
+    </div>
+  </div>
+
+  <script>
+    const items = [...document.querySelectorAll('.item')];
+    let idx = 1;
+
+    function selectItem(newIdx) {

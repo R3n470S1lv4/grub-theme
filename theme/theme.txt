@@ -1,0 +1,65 @@
+# Nocturne — tema GRUB 2
+# Feito para 3440x1440 (21:9). Posições em porcentagem da tela.
+# Formato: https://www.gnu.org/software/grub/manual/grub/html_node/Theme-file-format.html
+
+title-text: ""
+desktop-image: "background.png"
+desktop-color: "#070b12"
+
+# Linha de comando (tecla C) e editor de entradas (tecla E)
+terminal-font: "DejaVu Sans Regular 18"
+terminal-box: "terminal_box_*.png"
+terminal-left: "0"
+terminal-top: "0"
+terminal-width: "100%"
+terminal-height: "100%"
+terminal-border: "0"
+
++ label {
+  left = 22%
+  top = 14%
+  width = 56%
+  align = "left"
+  text = "Escolha o sistema operacional"
+  font = "DejaVu Sans Regular 28"
+  color = "#f0f6fc"
+}
+
++ label {
+  left = 22%
+  top = 19%
+  width = 56%
+  align = "left"
+  text = "Use as setas para selecionar e pressione Enter para iniciar"
+  font = "DejaVu Sans Regular 20"
+  color = "#8b949e"
+}
+
++ boot_menu {
+  left = 22%
+  top = 29%
+  width = 56%
+  height = 46%
+  item_font = "DejaVu Sans Regular 32"
+  item_color = "#9ba3b4"
+  selected_item_color = "#00e5ff"
+  item_height = 84
+  item_padding = 14
+  item_spacing = 22
+  icon_width = 64
+  icon_height = 64
+  item_icon_space = 28
+  selected_item_pixmap_style = "select_*.png"
+}
+
+# Contagem regressiva; %d é substituído pelos segundos restantes
++ label {
+  id = "__timeout__"
+  left = 22%
+  top = 81%
+  width = 56%
+  align = "center"
+  text = "Inicializacao automatica em %ds"
+  font = "DejaVu Sans Regular 20"
+  color = "#d0d7de"
+}
